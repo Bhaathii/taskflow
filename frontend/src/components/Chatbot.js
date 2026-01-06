@@ -331,6 +331,7 @@ function Chatbot({ tasks, onAddTask, userId }) {
             <button 
               className="close-btn"
               onClick={() => setIsOpen(false)}
+              aria-label="Close chat assistant"
             >
               <X size={20} />
             </button>
