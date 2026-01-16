@@ -6,6 +6,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -205,23 +206,32 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           onClick={() => setIsEditing(true)} 
           className="btn btn-secondary"
           title="Edit task"
+          aria-label={`Edit task: ${task.title}`}
           style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
         >
           <Edit2 size={16} />
           Edit
         </button>
         <button 
-          onClick={() => {
+          onClick={async () => {
             if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
+              setIsDeleting(true);
+              try {
+                await onDeleteTask(task._id);
+              } catch (error) {
+                console.error('Failed to delete task', error);
+                setIsDeleting(false);
+              }
             }
           }} 
           className="btn btn-danger"
           title="Delete task"
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          aria-label={`Delete task: ${task.title}`}
+          disabled={isDeleting}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: isDeleting ? 0.7 : 1 }}
         >
           <Trash2 size={16} />
-          Delete
+          {isDeleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </div>
