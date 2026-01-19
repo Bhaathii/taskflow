@@ -6,6 +6,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -40,6 +41,18 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
       console.error('Error updating task:', err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (window.confirm('Are you sure you want to delete this task?')) {
+      setIsDeleting(true);
+      try {
+        await onDeleteTask(task._id);
+      } catch (err) {
+        console.error('Error deleting task:', err);
+        setIsDeleting(false);
+      }
     }
   };
 
@@ -104,8 +117,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           className="input-field"
           placeholder="Task title"
           maxLength="100"
+          aria-label="Task title"
         />
-        <div style={{ fontSize: '0.85rem', color: '#999' }}>
+        <div style={{ fontSize: '0.85rem', color: '#999' }} aria-hidden="true">
           {editTitle.length}/100
         </div>
         <textarea
@@ -115,8 +129,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           rows="3"
           placeholder="Task description"
           maxLength="500"
+          aria-label="Task description"
         />
-        <div style={{ fontSize: '0.85rem', color: '#999' }}>
+        <div style={{ fontSize: '0.85rem', color: '#999' }} aria-hidden="true">
           {editDescription.length}/500
         </div>
 
@@ -127,12 +142,14 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
               onChange={(e) => setEditDueDate(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, flex: 1 }}
+              aria-label="Due date"
             />
             <select
               value={editPriority}
               onChange={(e) => setEditPriority(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, width: '120px' }}
+              aria-label="Priority"
             >
               <option value="low">🟢 Low</option>
               <option value="medium">🟡 Medium</option>
@@ -149,10 +166,22 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
         </div>
 
         <div className="edit-actions">
-          <button onClick={handleUpdate} className="btn btn-success" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', opacity: isLoading ? 0.7 : 1 }} disabled={isLoading}>
+          <button
+            onClick={handleUpdate}
+            className="btn btn-success"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', opacity: isLoading ? 0.7 : 1 }}
+            disabled={isLoading}
+            aria-label="Save changes"
+          >
             <Check size={18} /> {isLoading ? 'Saving...' : 'Save'}
           </button>
-          <button onClick={handleCancel} className="btn btn-secondary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} disabled={isLoading}>
+          <button
+            onClick={handleCancel}
+            className="btn btn-secondary"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+            disabled={isLoading}
+            aria-label="Cancel editing"
+          >
             <X size={18} /> Cancel
           </button>
         </div>
@@ -205,23 +234,27 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           onClick={() => setIsEditing(true)} 
           className="btn btn-secondary"
           title="Edit task"
+          aria-label={`Edit task: ${task.title}`}
           style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          disabled={isDeleting}
         >
           <Edit2 size={16} />
           Edit
         </button>
         <button 
-          onClick={() => {
-            if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
-            }
-          }} 
+          onClick={handleDelete}
           className="btn btn-danger"
           title="Delete task"
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          aria-label={`Delete task: ${task.title}`}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: isDeleting ? 0.7 : 1 }}
+          disabled={isDeleting}
         >
-          <Trash2 size={16} />
-          Delete
+          {isDeleting ? (
+            <span style={{ width: '16px', height: '16px', border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 1s linear infinite' }}></span>
+          ) : (
+            <Trash2 size={16} />
+          )}
+          {isDeleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </div>
