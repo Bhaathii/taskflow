@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Edit2, Trash2, Check, X, Calendar, Clock, Bell } from 'lucide-react';
+import { Edit2, Trash2, Check, X, Calendar, Clock, Bell, Loader } from 'lucide-react';
 
 function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -150,7 +151,8 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
 
         <div className="edit-actions">
           <button onClick={handleUpdate} className="btn btn-success" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', opacity: isLoading ? 0.7 : 1 }} disabled={isLoading}>
-            <Check size={18} /> {isLoading ? 'Saving...' : 'Save'}
+            {isLoading ? <Loader size={18} /> : <Check size={18} />}
+            {isLoading ? 'Saving...' : 'Save'}
           </button>
           <button onClick={handleCancel} className="btn btn-secondary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} disabled={isLoading}>
             <X size={18} /> Cancel
@@ -205,23 +207,33 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           onClick={() => setIsEditing(true)} 
           className="btn btn-secondary"
           title="Edit task"
+          aria-label={`Edit task: ${task.title}`}
           style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          disabled={isDeleting}
         >
           <Edit2 size={16} />
           Edit
         </button>
         <button 
-          onClick={() => {
+          onClick={async () => {
             if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
+              setIsDeleting(true);
+              try {
+                await onDeleteTask(task._id);
+              } catch (error) {
+                // If deletion fails, stop loading
+                setIsDeleting(false);
+              }
             }
           }} 
           className="btn btn-danger"
           title="Delete task"
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          aria-label={`Delete task: ${task.title}`}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: isDeleting ? 0.7 : 1 }}
+          disabled={isDeleting}
         >
-          <Trash2 size={16} />
-          Delete
+          {isDeleting ? <Loader size={16} /> : <Trash2 size={16} />}
+          {isDeleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </div>
