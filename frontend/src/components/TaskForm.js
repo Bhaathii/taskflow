@@ -186,7 +186,7 @@ function TaskForm({ onAddTask }) {
             rows="3"
             maxLength="500"
           />
-          <div style={{ fontSize: '0.85rem', color: '#999', marginTop: '5px' }}>
+          <div style={{ fontSize: '0.85rem', color: '#999', marginTop: '5px' }} aria-hidden="true">
             {description.length}/500
           </div>
         </div>
