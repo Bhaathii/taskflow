@@ -6,6 +6,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -40,6 +41,19 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
       console.error('Error updating task:', err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (window.confirm('Are you sure you want to delete this task?')) {
+      setIsDeleting(true);
+      try {
+        await onDeleteTask(task._id);
+        // Component will likely unmount, so no need to reset state on success
+      } catch (err) {
+        console.error('Error deleting task:', err);
+        setIsDeleting(false);
+      }
     }
   };
 
@@ -104,6 +118,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           className="input-field"
           placeholder="Task title"
           maxLength="100"
+          aria-label="Edit task title"
         />
         <div style={{ fontSize: '0.85rem', color: '#999' }}>
           {editTitle.length}/100
@@ -115,6 +130,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           rows="3"
           placeholder="Task description"
           maxLength="500"
+          aria-label="Edit task description"
         />
         <div style={{ fontSize: '0.85rem', color: '#999' }}>
           {editDescription.length}/500
@@ -127,12 +143,14 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
               onChange={(e) => setEditDueDate(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, flex: 1 }}
+              aria-label="Edit due date"
             />
             <select
               value={editPriority}
               onChange={(e) => setEditPriority(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, width: '120px' }}
+              aria-label="Edit priority"
             >
               <option value="low">🟢 Low</option>
               <option value="medium">🟡 Medium</option>
@@ -211,17 +229,14 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           Edit
         </button>
         <button 
-          onClick={() => {
-            if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
-            }
-          }} 
+          onClick={handleDelete}
           className="btn btn-danger"
           title="Delete task"
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          disabled={isDeleting}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: isDeleting ? 0.7 : 1 }}
         >
-          <Trash2 size={16} />
-          Delete
+          {isDeleting ? null : <Trash2 size={16} />}
+          {isDeleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </div>
