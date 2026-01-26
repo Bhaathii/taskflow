@@ -104,8 +104,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           className="input-field"
           placeholder="Task title"
           maxLength="100"
+          aria-label="Edit task title"
         />
-        <div style={{ fontSize: '0.85rem', color: '#999' }}>
+        <div style={{ fontSize: '0.85rem', color: '#999' }} aria-hidden="true">
           {editTitle.length}/100
         </div>
         <textarea
@@ -115,8 +116,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           rows="3"
           placeholder="Task description"
           maxLength="500"
+          aria-label="Edit task description"
         />
-        <div style={{ fontSize: '0.85rem', color: '#999' }}>
+        <div style={{ fontSize: '0.85rem', color: '#999' }} aria-hidden="true">
           {editDescription.length}/500
         </div>
 
@@ -127,12 +129,14 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
               onChange={(e) => setEditDueDate(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, flex: 1 }}
+              aria-label="Edit due date"
             />
             <select
               value={editPriority}
               onChange={(e) => setEditPriority(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, width: '120px' }}
+              aria-label="Edit priority"
             >
               <option value="low">🟢 Low</option>
               <option value="medium">🟡 Medium</option>
@@ -149,10 +153,22 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
         </div>
 
         <div className="edit-actions">
-          <button onClick={handleUpdate} className="btn btn-success" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', opacity: isLoading ? 0.7 : 1 }} disabled={isLoading}>
+          <button
+            onClick={handleUpdate}
+            className="btn btn-success"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', opacity: isLoading ? 0.7 : 1 }}
+            disabled={isLoading}
+            aria-label="Save changes"
+          >
             <Check size={18} /> {isLoading ? 'Saving...' : 'Save'}
           </button>
-          <button onClick={handleCancel} className="btn btn-secondary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} disabled={isLoading}>
+          <button
+            onClick={handleCancel}
+            className="btn btn-secondary"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+            disabled={isLoading}
+            aria-label="Cancel editing"
+          >
             <X size={18} /> Cancel
           </button>
         </div>
@@ -168,7 +184,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
         checked={task.completed}
         onChange={() => onToggleComplete(task._id, task.completed)}
         title={task.completed ? 'Mark as incomplete' : 'Mark as complete'}
-        aria-label={task.completed ? 'Mark task as incomplete' : 'Mark task as complete'}
+        aria-label={`Mark "${task.title}" as ${task.completed ? 'incomplete' : 'complete'}`}
       />
       <div className="task-content">
         <div className="task-title">{task.title}</div>
@@ -205,6 +221,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           onClick={() => setIsEditing(true)} 
           className="btn btn-secondary"
           title="Edit task"
+          aria-label={`Edit "${task.title}"`}
           style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
         >
           <Edit2 size={16} />
@@ -218,6 +235,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           }} 
           className="btn btn-danger"
           title="Delete task"
+          aria-label={`Delete "${task.title}"`}
           style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
         >
           <Trash2 size={16} />
