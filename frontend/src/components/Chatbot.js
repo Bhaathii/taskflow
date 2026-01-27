@@ -313,6 +313,7 @@ function Chatbot({ tasks, onAddTask, userId }) {
           className="chat-bubble-btn"
           onClick={() => setIsOpen(true)}
           title="Open TaskFlow Assistant"
+          aria-label="Open TaskFlow Assistant"
         >
           <MessageCircle size={28} />
           <span className="pulse"></span>
@@ -331,6 +332,7 @@ function Chatbot({ tasks, onAddTask, userId }) {
             <button 
               className="close-btn"
               onClick={() => setIsOpen(false)}
+              aria-label="Close chat assistant"
             >
               <X size={20} />
             </button>
@@ -367,11 +369,13 @@ function Chatbot({ tasks, onAddTask, userId }) {
               placeholder="Ask me anything... e.g., 'Add task to buy groceries'"
               disabled={loading}
               className="chat-input"
+              autoFocus
             />
             <button 
               type="submit" 
               disabled={!input.trim() || loading}
               className="send-btn"
+              aria-label="Send message"
             >
               <Send size={18} />
             </button>
