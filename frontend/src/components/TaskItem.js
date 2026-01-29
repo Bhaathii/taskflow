@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Edit2, Trash2, Check, X, Calendar, Clock, Bell } from 'lucide-react';
 
 function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
@@ -6,6 +6,19 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
+  }, []);
+
+  const editTitleId = React.useId();
+  const editDescriptionId = React.useId();
+  const editDueDateId = React.useId();
+  const editPriorityId = React.useId();
+  const editReminderId = React.useId();
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -34,12 +47,16 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
         reminder: editReminder,
         priority: editPriority
       });
-      setIsEditing(false);
-      setError('');
+      if (isMounted.current) {
+        setIsEditing(false);
+        setError('');
+      }
     } catch (err) {
       console.error('Error updating task:', err);
     } finally {
-      setIsLoading(false);
+      if (isMounted.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -94,7 +111,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
             {error}
           </div>
         )}
+        <label htmlFor={editTitleId} className="visually-hidden">Task title</label>
         <input
+          id={editTitleId}
           type="text"
           value={editTitle}
           onChange={(e) => {
@@ -105,10 +124,12 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           placeholder="Task title"
           maxLength="100"
         />
-        <div style={{ fontSize: '0.85rem', color: '#999' }}>
+        <div style={{ fontSize: '0.85rem', color: '#999' }} aria-hidden="true">
           {editTitle.length}/100
         </div>
+        <label htmlFor={editDescriptionId} className="visually-hidden">Task description</label>
         <textarea
+          id={editDescriptionId}
           value={editDescription}
           onChange={(e) => setEditDescription(e.target.value)}
           className="input-field"
@@ -116,19 +137,23 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           placeholder="Task description"
           maxLength="500"
         />
-        <div style={{ fontSize: '0.85rem', color: '#999' }}>
+        <div style={{ fontSize: '0.85rem', color: '#999' }} aria-hidden="true">
           {editDescription.length}/500
         </div>
 
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '10px', marginBottom: '10px' }}>
+            <label htmlFor={editDueDateId} className="visually-hidden">Due Date</label>
             <input
+              id={editDueDateId}
               type="datetime-local"
               value={editDueDate}
               onChange={(e) => setEditDueDate(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, flex: 1 }}
             />
+            <label htmlFor={editPriorityId} className="visually-hidden">Priority</label>
             <select
+              id={editPriorityId}
               value={editPriority}
               onChange={(e) => setEditPriority(e.target.value)}
               className="input-field"
@@ -138,8 +163,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
               <option value="medium">🟡 Medium</option>
               <option value="high">🔴 High</option>
             </select>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            <label htmlFor={editReminderId} style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
               <input
+                id={editReminderId}
                 type="checkbox"
                 checked={editReminder}
                 onChange={handleReminderChange}
@@ -168,7 +194,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
         checked={task.completed}
         onChange={() => onToggleComplete(task._id, task.completed)}
         title={task.completed ? 'Mark as incomplete' : 'Mark as complete'}
-        aria-label={task.completed ? 'Mark task as incomplete' : 'Mark task as complete'}
+        aria-label={task.completed ? `Mark task "${task.title}" as incomplete` : `Mark task "${task.title}" as complete`}
       />
       <div className="task-content">
         <div className="task-title">{task.title}</div>
@@ -205,23 +231,36 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           onClick={() => setIsEditing(true)} 
           className="btn btn-secondary"
           title="Edit task"
+          aria-label={`Edit task: ${task.title}`}
           style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
         >
           <Edit2 size={16} />
           Edit
         </button>
         <button 
-          onClick={() => {
+          onClick={async () => {
             if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
+              setIsDeleting(true);
+              await onDeleteTask(task._id);
+              if (isMounted.current) {
+                setIsDeleting(false);
+              }
             }
           }} 
           className="btn btn-danger"
           title="Delete task"
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          aria-label={`Delete task: ${task.title}`}
+          disabled={isDeleting}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: isDeleting ? 0.7 : 1 }}
         >
-          <Trash2 size={16} />
-          Delete
+          {isDeleting ? (
+             <span>Deleting...</span>
+          ) : (
+            <>
+              <Trash2 size={16} />
+              Delete
+            </>
+          )}
         </button>
       </div>
     </div>
