@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Edit2, Trash2, Check, X, Calendar, Clock, Bell } from 'lucide-react';
 
 function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
@@ -6,6 +6,23 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const isMounted = useRef(true);
+
+  // Generate unique IDs for edit inputs
+  const editTitleId = React.useId();
+  const editDescriptionId = React.useId();
+  const editDueDateId = React.useId();
+  const editPriorityId = React.useId();
+  const editReminderId = React.useId();
+
+  // Track mount status to prevent state updates on unmounted component
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -34,12 +51,31 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
         reminder: editReminder,
         priority: editPriority
       });
-      setIsEditing(false);
-      setError('');
+      if (isMounted.current) {
+        setIsEditing(false);
+        setError('');
+      }
     } catch (err) {
       console.error('Error updating task:', err);
     } finally {
-      setIsLoading(false);
+      if (isMounted.current) {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  const handleDelete = async () => {
+    if (window.confirm('Are you sure you want to delete this task?')) {
+      setIsDeleting(true);
+      try {
+        await onDeleteTask(task._id);
+      } catch (err) {
+        console.error('Error deleting task:', err);
+      } finally {
+        if (isMounted.current) {
+          setIsDeleting(false);
+        }
+      }
     }
   };
 
@@ -94,7 +130,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
             {error}
           </div>
         )}
+        <label htmlFor={editTitleId} className="visually-hidden">Task title</label>
         <input
+          id={editTitleId}
           type="text"
           value={editTitle}
           onChange={(e) => {
@@ -108,7 +146,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
         <div style={{ fontSize: '0.85rem', color: '#999' }}>
           {editTitle.length}/100
         </div>
+        <label htmlFor={editDescriptionId} className="visually-hidden">Task description</label>
         <textarea
+          id={editDescriptionId}
           value={editDescription}
           onChange={(e) => setEditDescription(e.target.value)}
           className="input-field"
@@ -121,14 +161,18 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
         </div>
 
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '10px', marginBottom: '10px' }}>
+            <label htmlFor={editDueDateId} className="visually-hidden">Due Date</label>
             <input
+              id={editDueDateId}
               type="datetime-local"
               value={editDueDate}
               onChange={(e) => setEditDueDate(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, flex: 1 }}
             />
+            <label htmlFor={editPriorityId} className="visually-hidden">Priority</label>
             <select
+              id={editPriorityId}
               value={editPriority}
               onChange={(e) => setEditPriority(e.target.value)}
               className="input-field"
@@ -140,6 +184,7 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
             </select>
             <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
               <input
+                id={editReminderId}
                 type="checkbox"
                 checked={editReminder}
                 onChange={handleReminderChange}
@@ -211,17 +256,14 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           Edit
         </button>
         <button 
-          onClick={() => {
-            if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
-            }
-          }} 
+          onClick={handleDelete}
           className="btn btn-danger"
           title="Delete task"
           style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          disabled={isDeleting}
         >
           <Trash2 size={16} />
-          Delete
+          {isDeleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </div>
