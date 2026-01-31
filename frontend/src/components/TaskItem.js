@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Edit2, Trash2, Check, X, Calendar, Clock, Bell } from 'lucide-react';
 
 function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
@@ -6,6 +6,14 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -104,8 +112,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           className="input-field"
           placeholder="Task title"
           maxLength="100"
+          aria-label="Task title"
         />
-        <div style={{ fontSize: '0.85rem', color: '#999' }}>
+        <div style={{ fontSize: '0.85rem', color: '#999' }} aria-hidden="true">
           {editTitle.length}/100
         </div>
         <textarea
@@ -115,8 +124,9 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           rows="3"
           placeholder="Task description"
           maxLength="500"
+          aria-label="Task description"
         />
-        <div style={{ fontSize: '0.85rem', color: '#999' }}>
+        <div style={{ fontSize: '0.85rem', color: '#999' }} aria-hidden="true">
           {editDescription.length}/500
         </div>
 
@@ -127,12 +137,14 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
               onChange={(e) => setEditDueDate(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, flex: 1 }}
+              aria-label="Due date"
             />
             <select
               value={editPriority}
               onChange={(e) => setEditPriority(e.target.value)}
               className="input-field"
               style={{ marginTop: 0, width: '120px' }}
+              aria-label="Task priority"
             >
               <option value="low">🟢 Low</option>
               <option value="medium">🟡 Medium</option>
@@ -211,17 +223,22 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           Edit
         </button>
         <button 
-          onClick={() => {
+          onClick={async () => {
             if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
+              setIsDeleting(true);
+              await onDeleteTask(task._id);
+              if (isMounted.current) {
+                setIsDeleting(false);
+              }
             }
           }} 
           className="btn btn-danger"
           title="Delete task"
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          disabled={isDeleting}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: isDeleting ? 0.7 : 1 }}
         >
           <Trash2 size={16} />
-          Delete
+          {isDeleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </div>
