@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
-import { Edit2, Trash2, Check, X, Calendar, Clock, Bell } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Edit2, Trash2, Check, X, Calendar, Clock, Bell, Loader } from 'lucide-react';
 
 function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    return () => { isMounted.current = false; };
+  }, []);
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -19,6 +25,16 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [editReminder, setEditReminder] = useState(task.reminder);
   const [editPriority, setEditPriority] = useState(task.priority || 'medium');
   const [error, setError] = useState('');
+
+  const handleDelete = async () => {
+    if (window.confirm('Are you sure you want to delete this task?')) {
+      setIsDeleting(true);
+      await onDeleteTask(task._id);
+      if (isMounted.current) {
+        setIsDeleting(false);
+      }
+    }
+  };
 
   const handleUpdate = async () => {
     if (!editTitle.trim()) {
@@ -211,17 +227,14 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           Edit
         </button>
         <button 
-          onClick={() => {
-            if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
-            }
-          }} 
+          onClick={handleDelete}
           className="btn btn-danger"
           title="Delete task"
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: isDeleting ? 0.7 : 1 }}
+          disabled={isDeleting}
         >
-          <Trash2 size={16} />
-          Delete
+          {isDeleting ? <Loader size={16} className="spinner" /> : <Trash2 size={16} />}
+          {isDeleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </div>
