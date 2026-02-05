@@ -1,11 +1,20 @@
-import React, { useState } from 'react';
-import { Edit2, Trash2, Check, X, Calendar, Clock, Bell } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Edit2, Trash2, Check, X, Calendar, Clock, Bell, Loader2 } from 'lucide-react';
 
 function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const isMounted = useRef(false);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   // Helper to format date for input (local time)
   const toLocalISOString = (dateStr) => {
@@ -211,17 +220,27 @@ function TaskItem({ task, onToggleComplete, onDeleteTask, onUpdateTask }) {
           Edit
         </button>
         <button 
-          onClick={() => {
+          onClick={async () => {
             if (window.confirm('Are you sure you want to delete this task?')) {
-              onDeleteTask(task._id);
+              setIsDeleting(true);
+              try {
+                await onDeleteTask(task._id);
+              } catch (error) {
+                console.error('Failed to delete task', error);
+              } finally {
+                if (isMounted.current) {
+                  setIsDeleting(false);
+                }
+              }
             }
           }} 
           className="btn btn-danger"
           title="Delete task"
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          disabled={isDeleting}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: isDeleting ? 0.7 : 1 }}
         >
-          <Trash2 size={16} />
-          Delete
+          {isDeleting ? <Loader2 size={16} className="spinner" /> : <Trash2 size={16} />}
+          {isDeleting ? 'Deleting...' : 'Delete'}
         </button>
       </div>
     </div>
